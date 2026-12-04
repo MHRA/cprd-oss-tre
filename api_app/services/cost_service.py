@@ -23,9 +23,9 @@ from db.repositories.user_resources import UserResourceRepository
 from db.repositories.workspace_services import WorkspaceServiceRepository
 from db.repositories.workspaces import WorkspaceRepository
 from models.domain.costs import GranularityEnum, CostReport, WorkspaceCostReport, CostItem, WorkspaceServiceCostItem, \
-    CostRow, MHRAWorkspaceCosts, MHRACostItem, UserDetails, UserResourceCostItem
+    CostRow, MHRAWorkspaceCosts, MHRACostItem  # UserDetails, UserResourceCostItem - user details disabled
 from models.domain.resource import Resource
-from models.domain.user_resource import UserResource
+# from models.domain.user_resource import UserResource - user details disabled
 
 from resources import constants
 
@@ -294,10 +294,14 @@ class CostService:
                                                       workspace_service.id),
                 user_resources=[]
             )
-            workspace_service_cost_item.user_resources = [self.__extract_user_resource_cost_item(user_resource,
-                                                                                                  granularity,
-                                                                                                  query_result_dict)
-
+            # User details disabled - reverted to plain cost items
+            # workspace_service_cost_item.user_resources = [self.__extract_user_resource_cost_item(user_resource,
+            #                                                                                       granularity,
+            #                                                                                       query_result_dict)
+            workspace_service_cost_item.user_resources = [self.__extract_cost_item(user_resource,
+                                                                                   granularity,
+                                                                                   query_result_dict,
+                                                                                   CostService.TRE_USER_RESOURCE_ID_TAG)
                                                           for user_resource in
                                                           await user_resource_repo.get_user_resources_for_workspace_service(
                                                               workspace_id,
@@ -306,30 +310,31 @@ class CostService:
             workspace_services_costs.append(workspace_service_cost_item)
         return workspace_services_costs
 
-    def __extract_user_resource_cost_item(self, user_resource: UserResource, granularity: GranularityEnum,
-                                        query_result_dict: dict) -> UserResourceCostItem:
-        return UserResourceCostItem(
-            id=user_resource.id,
-            name=self.__get_resource_name(user_resource),
-            costs=self.__extract_cost_rows_by_tag(granularity, query_result_dict,
-                                                CostService.TRE_USER_RESOURCE_ID_TAG, user_resource.id),
-            user_details=self.__get_user_details(user_resource)
-        )
+    # User details disabled
+    # def __extract_user_resource_cost_item(self, user_resource: UserResource, granularity: GranularityEnum,
+    #                                     query_result_dict: dict) -> UserResourceCostItem:
+    #     return UserResourceCostItem(
+    #         id=user_resource.id,
+    #         name=self.__get_resource_name(user_resource),
+    #         costs=self.__extract_cost_rows_by_tag(granularity, query_result_dict,
+    #                                             CostService.TRE_USER_RESOURCE_ID_TAG, user_resource.id),
+    #         user_details=self.__get_user_details(user_resource)
+    #     )
 
-    def __get_user_details(self, user_resource: UserResource) -> Optional[UserDetails]:
-        # `user_resource.user` is a snapshot of the owner (set when the VM was created/last patched,
-        # see resource_helpers.save_and_deploy_resource / ResourceRepository.patch_resource).
-        # `hostname` (not `display_name`, which may just hold the owner's name) identifies the actual VM.
-        owner = user_resource.user
-        if not owner:
-            return None
+    # def __get_user_details(self, user_resource: UserResource) -> Optional[UserDetails]:
+    #     # `user_resource.user` is a snapshot of the owner (set when the VM was created/last patched,
+    #     # see resource_helpers.save_and_deploy_resource / ResourceRepository.patch_resource).
+    #     # `hostname` (not `display_name`, which may just hold the owner's name) identifies the actual VM.
+    #     owner = user_resource.user
+    #     if not owner:
+    #         return None
 
-        return UserDetails(
-            entra_id=owner.get("id") or user_resource.ownerId or None,
-            user_full_name=owner.get("name") or "",
-            email=owner.get("email"),
-            virtual_machine_name=user_resource.properties.get("hostname")
-        )
+    #     return UserDetails(
+    #         entra_id=owner.get("id") or user_resource.ownerId or None,
+    #         user_full_name=owner.get("name") or "",
+    #         email=owner.get("email"),
+    #         virtual_machine_name=user_resource.properties.get("hostname")
+    #     )
 
     def __create_cost_row(self, cost, currency: str, cost_date: date):
         return CostRow(cost=cost, currency=currency, date=cost_date)
