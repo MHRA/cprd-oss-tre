@@ -1,6 +1,6 @@
 from enum import StrEnum
 from pydantic import Field, validator
-from typing import List
+from typing import List, Optional
 from models.domain.azuretremodel import AzureTREModel
 
 
@@ -41,6 +41,9 @@ class DataMoveTransactions(AzureTREModel):
     files: List[DataMoveFile] = Field(title="Files", description="List of files being moved with their details", default = [])
     date_time: float = Field(title="Date Time", description="POSIX Timestamp for when the data move transaction occurred")
     status: DataMoveStatus = Field(title="Status", description="Status of the data move transaction")
+    failure_reason: Optional[str] = Field(None, title="Failure Reason", description="Why the data move failed, when its status is Failed")
+    started_at: Optional[float] = Field(None, title="Started At", description="POSIX Timestamp for when the processor started the data move")
+    completed_at: Optional[float] = Field(None, title="Completed At", description="POSIX Timestamp for when the data move ended, whether it completed or failed")
     createdBy: dict = {}
     createdWhen: float = Field("", title="POSIX Timestamp for when the operation was submitted")
     updatedBy:dict = {}

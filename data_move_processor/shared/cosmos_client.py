@@ -72,8 +72,9 @@ def create_transaction(document: Dict[str, Any]):
 def update_transaction(item_id: str, partition_key: str, patch: Dict[str, Any]):
     container = get_container()
 
+    # "set" adds the field if it is missing (e.g. started_at, failure_reason) and replaces it otherwise.
     patch_operations = [
-        {"op": "replace", "path": f"/{key}", "value": value}
+        {"op": "set", "path": f"/{key}", "value": value}
         for key, value in patch.items()
     ]
     logging.info(f"Updating transaction {item_id} with patch: {patch_operations}")
