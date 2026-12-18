@@ -2,6 +2,8 @@ from typing import List
 
 from pydantic import BaseModel
 
+from models.domain.data_move_transactions import DataMoveStatus
+
 
 class DataMoveTransactionRequest(BaseModel):
     protocol_id: str
@@ -19,7 +21,7 @@ class DataMoveTransactionResponse(BaseModel):
     protocol_id:str
     file_size:float
     date_time:float
-    status:str
+    status:DataMoveStatus
     data_move_user:str
 
     class config:

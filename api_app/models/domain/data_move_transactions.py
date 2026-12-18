@@ -1,6 +1,26 @@
-from pydantic import Field
+from enum import StrEnum
+from pydantic import Field, validator
 from typing import List
 from models.domain.azuretremodel import AzureTREModel
+
+
+class DataMoveStatus(StrEnum):
+    """
+    Status of a data move transaction
+    """
+    Processing = "Processing"
+    Completed = "Completed"
+    Failed = "Failed"
+
+
+# Values stored before the status model changed (removed by DataMoveMigration).
+LEGACY_DATA_MOVE_STATUS_MAP = {
+    "DRAFT": DataMoveStatus.Processing,
+    "STARTED": DataMoveStatus.Processing,
+    "COMPLETED": DataMoveStatus.Completed,
+    "FAILED": DataMoveStatus.Failed,
+}
+
 
 class DataMoveFile(AzureTREModel):
     file_name: str = Field(title="File Name", description="Name of the file being moved")
@@ -20,8 +40,13 @@ class DataMoveTransactions(AzureTREModel):
     # files: list = Field(title="Files", description="List of files being moved with their details")
     files: List[DataMoveFile] = Field(title="Files", description="List of files being moved with their details", default = [])
     date_time: float = Field(title="Date Time", description="POSIX Timestamp for when the data move transaction occurred")
-    status: str = Field(title="Status", description="Status of the data move transaction")
+    status: DataMoveStatus = Field(title="Status", description="Status of the data move transaction")
     createdBy: dict = {}
     createdWhen: float = Field("", title="POSIX Timestamp for when the operation was submitted")
     updatedBy:dict = {}
     updatedWhen: float = Field("", title="POSIX Timestamp for When the operation was updated")
+
+    @validator("status", pre=True)
+    def map_legacy_status(cls, value):
+        # Records not yet migrated, or written by an older processor during a rollout, still parse.
+        return LEGACY_DATA_MOVE_STATUS_MAP.get(value, value)

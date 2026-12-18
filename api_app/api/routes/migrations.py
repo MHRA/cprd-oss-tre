@@ -2,6 +2,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from db.migrations.airlock import AirlockMigration
+from db.migrations.data_move import DataMoveMigration
 from db.migrations.resources import ResourceMigration
 from db.repositories.operations import OperationRepository
 from db.repositories.resources_history import ResourceHistoryRepository
@@ -28,7 +29,8 @@ async def migrate_database(resources_repo=Depends(get_repository(ResourceReposit
                            shared_services_migration=Depends(get_repository(SharedServiceMigration)),
                            workspace_migration=Depends(get_repository(WorkspaceMigration)),
                            resource_migration=Depends(get_repository(ResourceMigration)),
-                           airlock_migration=Depends(get_repository(AirlockMigration)),):
+                           airlock_migration=Depends(get_repository(AirlockMigration)),
+                           data_move_migration=Depends(get_repository(DataMoveMigration)),):
     try:
         migrations = list()
         logging.info("PR 1030")
@@ -78,6 +80,10 @@ async def migrate_database(resources_repo=Depends(get_repository(ResourceReposit
         logging.info("PR 3152 - Migrate reviewDecision of Airlock Reviews")
         num_updated = await airlock_migration.update_review_decision_values()
         migrations.append(Migration(issueNumber="3152", status=f'Updated {num_updated} airlock requests with new reviewDecision value'))
+
+        logging.info("Data move F1 - Change transaction statuses to Processing/Completed/Failed")
+        num_updated = await data_move_migration.update_status_values()
+        migrations.append(Migration(issueNumber="Data move F1", status=f'Updated {num_updated} data move transactions with new status values'))
 
         return MigrationOutList(migrations=migrations)
     except Exception as e:

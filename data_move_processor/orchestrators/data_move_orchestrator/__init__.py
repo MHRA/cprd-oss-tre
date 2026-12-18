@@ -1,5 +1,7 @@
 import azure.durable_functions as df
 
+from shared.constants import STATUS_PROCESSING, STATUS_COMPLETED, STATUS_FAILED
+
 def orchestrator(context: df.DurableOrchestrationContext):
     req = context.get_input()
 
@@ -19,7 +21,7 @@ def orchestrator(context: df.DurableOrchestrationContext):
         {
             "transaction_id": transaction_id,
             "workspaceId": workspace_id,
-            "status": "STARTED"
+            "status": STATUS_PROCESSING
         }
     )
 
@@ -62,7 +64,7 @@ def orchestrator(context: df.DurableOrchestrationContext):
             ]
             yield context.task_all(delete_tasks)
 
-        status = "COMPLETED" if success else "FAILED"
+        status = STATUS_COMPLETED if success else STATUS_FAILED
 
         yield context.call_activity(
             "update_transaction_status",
