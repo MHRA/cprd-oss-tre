@@ -7,7 +7,7 @@ from api.dependencies.database import get_repository
 from models.schemas.container_reation_request import ContainerCreateRequest, EntraGroup, EntraGroupRequest, RoleAssignmentRequest
 from db.repositories.workspaces import WorkspaceRepository
 from resources import strings
-from services.authentication import get_current_workspace_owner_or_tre_user_or_tre_admin, get_current_tre_user_or_tre_admin
+from services.authentication import get_current_workspace_owner_or_tre_user_or_tre_admin, get_current_tre_user_or_tre_admin, get_current_workspace_member_or_tre_admin
 from models.domain.data_usage import MHRAProtocolItem, MHRAProtocolList, MHRAWorkspaceDataUsage, MHRAStorageAccountLimits, MHRAStorageAccountLimitsItem, StorageAccountLimitsInput, WorkspaceDataUsage
 from models.schemas.data_usage import get_workspace_data_usage_responses, get_storage_account_limits_responses, get_storage_info_responses
 from models.schemas.storage_info_request import StorageInfoRequest
@@ -16,6 +16,8 @@ from services.data_usage import DataUsageService, data_usage_service_factory
 data_usage_router = APIRouter(dependencies=[Depends(get_current_workspace_owner_or_tre_user_or_tre_admin)])
 get_storage_account_limits = APIRouter(dependencies=[Depends(get_current_workspace_owner_or_tre_user_or_tre_admin)])
 set_storage_account_limits = APIRouter(dependencies=[Depends(get_current_workspace_owner_or_tre_user_or_tre_admin)])
+# Routes scoped to the workspace in the path (F3). No broader router-level role check.
+data_usage_workspace_router = APIRouter(dependencies=[Depends(get_current_workspace_member_or_tre_admin)])
 
 @data_usage_router.get("/data_usage", response_model=MHRAWorkspaceDataUsage,
                        status_code=status.HTTP_200_OK,
@@ -88,13 +90,13 @@ async def get_perstudy_items_method(workspaceId: str, data_usage_service: DataUs
         logging.exception("Failed to retrieve Protocol item: %s", exc)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=strings.API_GET_WORKSPACE_DATA_USAGE_INTERNAL_SERVER_ERROR)
 
-@get_storage_account_limits.get("/data_usage/{workspaceId}", response_model=WorkspaceDataUsage,
+@data_usage_workspace_router.get("/data_usage/{workspace_id}", response_model=WorkspaceDataUsage,
                        status_code=status.HTTP_200_OK,
                        name=strings.API_GET_WORKSPACE_DATA_USAGE_CLIENTS,
-                       dependencies=[Depends(get_current_workspace_owner_or_tre_user_or_tre_admin)])
-async def get_data_usage_for_workspace(workspaceId: str,data_usage_service: DataUsageService = Depends(data_usage_service_factory)) -> WorkspaceDataUsage:
+                       dependencies=[Depends(get_current_workspace_member_or_tre_admin)])
+async def get_data_usage_for_workspace(workspace_id: str, data_usage_service: DataUsageService = Depends(data_usage_service_factory)) -> WorkspaceDataUsage:
     try:
-        return await data_usage_service.get_data_usage_for_workspace(workspaceId)
+        return await data_usage_service.get_data_usage_for_workspace(workspace_id)
     except:
         logging.exception("Failed to retrieve Workspace data usage.")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=strings.API_GET_WORKSPACE_DATA_USAGE_INTERNAL_SERVER_ERROR)

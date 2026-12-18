@@ -33,6 +33,7 @@ from api.dependencies.workspaces import (
 from services.authentication import (
     get_current_workspace_owner_or_researcher_user,
     get_current_tre_user_or_tre_admin,
+    get_current_workspace_member_or_tre_admin,
 )
 from services.data_usage import DataUsageService, data_usage_service_factory
 
@@ -42,6 +43,11 @@ datamove_workspace_router = APIRouter(
 
 datamove_core_router = APIRouter(
     dependencies=[Depends(get_current_tre_user_or_tre_admin)]
+)
+
+# Read routes scoped to the workspace in the path (F3). No broader router-level role check.
+datamove_workspace_read_router = APIRouter(
+    dependencies=[Depends(get_current_workspace_member_or_tre_admin)]
 )
 
 
@@ -199,13 +205,13 @@ async def get_all_datamove_requests_by_workspace(
 # -------------------------
 # GET ALL REQUESTS
 # -------------------------
-@datamove_core_router.get(
+@datamove_workspace_read_router.get(
     "/workspaces/{workspace_id}/data_move/transactions",
     status_code=status_code.HTTP_200_OK,
     response_model=DataMoveTransactionResponseList,
     name=strings.API_LIST_DATA_MOVE_REQUESTS,
     dependencies=[
-        Depends(get_current_tre_user_or_tre_admin),],
+        Depends(get_current_workspace_member_or_tre_admin),],
 )
 async def get_all_datamove_requests_by_workspace(workspace_id: str,
     datamove_request_repo=Depends(get_repository(DataMoveRepository)),
@@ -252,13 +258,13 @@ async def get_all_datamove_requests_by_workspace(workspace_id: str,
 # -------------------------
 # GET STATUS OF THE LAST REQUEST FOR A PROTOCOL
 # -------------------------
-@datamove_core_router.get(
+@datamove_workspace_read_router.get(
     "/workspaces/{workspace_id}/{protocol_id}/data_move/status",
     status_code=status_code.HTTP_200_OK,
     response_model=Dict[str, str],
     name=strings.API_GET_DATA_MOVE_STATUS,
     dependencies=[
-        Depends(get_current_tre_user_or_tre_admin),],
+        Depends(get_current_workspace_member_or_tre_admin),],
 )
 async def get_datamove_status(workspace_id: str, protocol_id: str,
     datamove_request_repo=Depends(get_repository(DataMoveRepository)),

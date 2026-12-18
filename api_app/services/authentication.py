@@ -53,6 +53,23 @@ get_current_workspace_owner_or_researcher_user_or_tre_admin = AzureADAuthorizati
 
 get_current_workspace_owner_or_researcher_user_or_airlock_manager_or_tre_admin = AzureADAuthorization(require_one_of_roles=["TREAdmin", "WorkspaceOwner", "WorkspaceResearcher", "AirlockManager"])
 
+# Workspace-scoped access: a member of the workspace in the request path (owner, researcher or airlock manager,
+# proven by a token for that workspace's app registration), or a TRE admin. A TRE-wide TREUser token is not enough.
+# Routes using it must take the workspace as a `workspace_id` path parameter and sit on a router without a
+# broader router-level role check.
+get_current_workspace_member_or_tre_admin = get_current_workspace_owner_or_researcher_user_or_airlock_manager_or_tre_admin
+
+WORKSPACE_ACCESS_ROLES = ("WorkspaceOwner", "WorkspaceResearcher", "AirlockManager", "TREAdmin")
+
+
+def get_workspace_roles(user) -> set:
+    """
+    The caller's roles on the workspace in the request path, from a user returned by
+    get_current_workspace_member_or_tre_admin: any of WorkspaceOwner, WorkspaceResearcher,
+    AirlockManager and TREAdmin.
+    """
+    return {role for role in user.roles if role in WORKSPACE_ACCESS_ROLES}
+
 
 get_current_workspace_owner_or_tre_admin = AzureADAuthorization(require_one_of_roles=["TREAdmin", "WorkspaceOwner"])
 
